@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    min-height: 44px;
+  }
+}
+
+@keyframes fieldFlash {
+  0% {
+    background-color: #FEF3C7;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35);
+  }
+  100% {
+    background-color: #FFFFFF;
+    box-shadow: none;
+  }
+}
+
+.animate-field-flash {
+  animation: fieldFlash 1.2s ease-out;
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
