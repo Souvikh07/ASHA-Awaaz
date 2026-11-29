@@ -1,3 +1,5 @@
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const compression = require('compression');
 const cors = require('cors');
@@ -13,7 +15,21 @@ function createApp() {
 
   app.set('trust proxy', 1);
   app.use(compression());
-  app.use(helmet());
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'"],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+          imgSrc: ["'self'", 'data:', 'blob:'],
+          connectSrc: ["'self'", '*'],
+          mediaSrc: ["'self'", 'blob:']
+        }
+      }
+    })
+  );
 
   const allowedOrigins = env.CLIENT_URL.split(',').map((o) => o.trim()).filter(Boolean);
   app.use(
@@ -36,8 +52,20 @@ function createApp() {
   app.use(mongoSanitize());
 
   app.use('/api', apiLimiter, apiRoutes);
+  app.use('/api/*', notFoundHandler);
 
-  app.use(notFoundHandler);
+  // Serve built frontend PWA in production single-service deployments (Render / Railway)
+  const frontendDist = path.resolve(__dirname, '../../frontend/dist');
+  const indexHtml = path.join(frontendDist, 'index.html');
+  if (env.NODE_ENV === 'production' && fs.existsSync(indexHtml)) {
+    app.use(express.static(frontendDist));
+    app.get('*', (_req, res) => {
+      res.sendFile(indexHtml);
+    });
+  } else {
+    app.use(notFoundHandler);
+  }
+
   app.use(errorHandler);
 
   return app;
