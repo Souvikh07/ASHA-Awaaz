@@ -46,12 +46,23 @@ Create a `.env` file in the project root (see `.env.example`):
 | `JWT_SECRET` | Yes | Secret for signing JWT tokens (min 16 chars) | `super_secret_jwt_key_32_chars_min` |
 | `PORT` | Yes | Backend API port | `5000` |
 | `CLIENT_URL` | Yes | Allowed CORS origin(s) | `http://localhost:5173` |
-| `GEMINI_MODEL` | Yes | Gemini model ID | `gemini-2.5-flash` |
+| `GEMINI_MODEL` | Yes | Gemini model ID | `gemini-3.1-flash-lite` |
 
 ---
 
 ## Quick Setup & Run
 
+### Option A: Docker (One-Command Startup)
+```bash
+docker compose up --build
+```
+App + API will be live at `http://localhost:5000` (with MongoDB included). To run the standalone multi-stage container against MongoDB Atlas:
+```bash
+docker build -t asha-awaaz .
+docker run -p 5000:5000 --env-file .env asha-awaaz
+```
+
+### Option B: Local Node.js
 ```bash
 # 1. Install dependencies (root + backend + frontend)
 npm install

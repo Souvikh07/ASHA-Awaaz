@@ -33,17 +33,21 @@ function createApp() {
 
   const allowedOrigins = env.CLIENT_URL.split(',').map((o) => o.trim()).filter(Boolean);
   app.use(
-    cors({
-      origin: (origin, callback) => {
-        if (!origin || allowedOrigins.includes(origin)) {
-          return callback(null, true);
-        }
-        const err = new Error('Not allowed by CORS');
-        err.statusCode = 403;
-        err.code = 'CORS_FORBIDDEN';
-        return callback(err);
-      },
-      credentials: true
+    cors((req, callback) => {
+      const origin = req.headers.origin;
+      const host = req.headers.host;
+      const isSameOrigin =
+        origin &&
+        host &&
+        (origin === `https://${host}` || origin === `http://${host}`);
+
+      if (!origin || isSameOrigin || allowedOrigins.includes(origin)) {
+        return callback(null, { origin: true, credentials: true });
+      }
+      const err = new Error('Not allowed by CORS');
+      err.statusCode = 403;
+      err.code = 'CORS_FORBIDDEN';
+      return callback(err);
     })
   );
 
