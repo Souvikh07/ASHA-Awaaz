@@ -20,13 +20,15 @@ function daysFromNow(n) {
   return d;
 }
 
-async function seed() {
-  await connectDB(env.MONGODB_URI);
-  console.log('[Seed] Connected to MongoDB');
-
+async function seedData({ reset = true } = {}) {
   const demoPhone = '9876543210';
   let worker = await ASHAWorker.findOne({ phone: demoPhone });
-  if (worker) {
+
+  if (worker && !reset) {
+    return { worker, skipped: true };
+  }
+
+  if (worker && reset) {
     await Visit.deleteMany({ ashaWorker: worker._id });
     await Beneficiary.deleteMany({ ashaWorker: worker._id });
     await ASHAWorker.deleteOne({ _id: worker._id });
@@ -44,7 +46,6 @@ async function seed() {
     preferredLanguage: 'hi'
   });
 
-  // 15 Beneficiaries: mix of pregnant, newborn, postnatal; includes two "Sunita Devi" and one Devanagari "सविता देवी"
   const beneficiariesInput = [
     { name: 'Sunita Devi', husbandOrFatherName: 'Ramesh Yadav', age: 24, village: 'Rampurwa', phone: '9801122334', type: 'pregnant', lmp: daysAgo(190), edd: daysFromNow(90) },
     { name: 'Sunita Devi', husbandOrFatherName: 'Manoj Mahto', age: 27, village: 'Pipra', phone: '9801122335', type: 'pregnant', lmp: daysAgo(150), edd: daysFromNow(130) },
@@ -69,11 +70,9 @@ async function seed() {
     createdBeneficiaries.push(doc);
   }
 
-  // Link newborn motherRef to Meena & Kavita
   await Beneficiary.findByIdAndUpdate(createdBeneficiaries[5]._id, { motherRef: createdBeneficiaries[4]._id });
   await Beneficiary.findByIdAndUpdate(createdBeneficiaries[10]._id, { motherRef: createdBeneficiaries[9]._id });
 
-  // 20 Past Visits (mix of normal, watch, high-risk across last 7 days)
   const sampleVisits = [
     { bIdx: 0, type: 'ANC', visitNumber: 1, days: 6, bp: { systolic: 112, diastolic: 72, status: 'normal' }, weightKg: 49, hemoglobin: 11.4, meds: [{ name: 'IFA', quantity: 30, given: true }] },
     { bIdx: 0, type: 'ANC', visitNumber: 2, days: 2, bp: { systolic: 118, diastolic: 76, status: 'normal' }, weightKg: 51, hemoglobin: 11.6, meds: [{ name: 'IFA', quantity: 30, given: true }, { name: 'Calcium', quantity: 30, given: true }] },
@@ -135,12 +134,29 @@ async function seed() {
     });
   }
 
-  console.log(`[Seed] Created ASHA Worker: ${worker.name} (phone: ${demoPhone}, pass: asha1234)`);
-  console.log(`[Seed] Created ${createdBeneficiaries.length} beneficiaries and ${sampleVisits.length} visits.`);
-  await mongoose.disconnect();
+  console.log(`[Seed] Created ASHA Worker: ${worker.name} (phone: ${demoPhone}) with ${createdBeneficiaries.length} beneficiaries and ${sampleVisits.length} visits.`);
+  return { worker, skipped: false };
 }
 
-seed().catch((err) => {
-  console.error('[Seed Error]', err);
-  process.exit(1);
-});
+async function seedIfEmpty() {
+  const count = await ASHAWorker.countDocuments();
+  if (count === 0) {
+    console.log('[Seed] Database is empty — auto-seeding demo ASHA worker & beneficiaries...');
+    return seedData({ reset: false });
+  }
+  return { skipped: true };
+}
+
+if (require.main === module) {
+  (async () => {
+    await connectDB(env.MONGODB_URI);
+    console.log('[Seed] Connected to MongoDB');
+    await seedData({ reset: true });
+    await mongoose.disconnect();
+  })().catch((err) => {
+    console.error('[Seed Error]', err);
+    process.exit(1);
+  });
+}
+
+module.exports = { seedData, seedIfEmpty };

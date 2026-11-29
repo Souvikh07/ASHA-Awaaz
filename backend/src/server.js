@@ -1,11 +1,14 @@
 const { env } = require('./config/env');
 const { connectDB } = require('./config/db');
 const { createApp } = require('./app');
+const { seedIfEmpty } = require('./scripts/seed');
 
 async function start() {
   try {
     await connectDB(env.MONGODB_URI);
     console.log('[DB] Connected to MongoDB');
+
+    await seedIfEmpty();
 
     const app = createApp();
     app.listen(env.PORT, () => {
