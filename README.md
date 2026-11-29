@@ -1,6 +1,16 @@
 # ASHA Awaaz (आशा आवाज़) — *Bolo. Bharo. Bhej do.*
 
-Voice-first maternal and newborn health visit logging for rural ASHA workers in Bihar and Uttar Pradesh. Built with the MERN stack, Google Gemini structured audio/text extraction, deterministic rule-based clinical safety checks, offline-first IndexedDB queuing, and a mobile-first Hindi/Hinglish/English PWA.
+Voice-first maternal and newborn health visit logging for rural ASHA workers in Bihar and Uttar Pradesh. Built with the MERN stack, Google Gemini structured audio/text extraction, deterministic rule-based clinical safety checks, offline-first IndexedDB queuing, and a mobile-first Hindi / English PWA.
+
+---
+
+## Key Features
+- **Voice-First Visit Logging**: Record up to 60 seconds in Hindi, Bhojpuri, Maithili, Hinglish, or English medical terms with a live waveform and live captions.
+- **Gemini AI + Deterministic Fallback**: Single-call structured JSON extraction via Gemini (`responseSchema`) with an automatic rule-based extractor when offline or rate-limited.
+- **Hindi Read-Back & Voice Corrections**: Speaks a concise Hindi summary (`speechSynthesis`), supports voice/tap field corrections, and includes a 30-second Undo after saving.
+- **Cross-Script Patient Matching**: Fuzzy Devanagari + Roman matching with duplicate-name disambiguation (never auto-guesses).
+- **Rule-Based Safety Alerts**: Deterministic high-risk referral alerts (BP, severe anemia, fever, newborn danger signs) with non-diagnosis disclaimers.
+- **Offline-First & Noise Resilient**: Queues records in IndexedDB (`सिंक बाकी` badge), auto-syncs on reconnect, and offers a big-button tap fallback form after repeated noisy recordings.
 
 ---
 
@@ -93,7 +103,7 @@ npm test
 ```
 
 - **Backend**: 3 suites (59 tests), including `backend/tests/fixtures/utterances.json` with 45 labeled Hindi, Bhojpuri, Hinglish, English, Devanagari-digit, negation, multi-patient, prompt-injection, implausible-value, and non-visit utterances.
-- **Frontend**: Vitest + React Testing Library covering Hero/Demo UI, RiskBanner, GovVisitForm, and VoiceFlow state transitions.
+- **Frontend**: Vitest + React Testing Library (`6` tests) covering Hero/Demo UI, RiskBanner, GovVisitForm, per-field mic correction, live risk evaluation, and 2-failure tap fallback.
 
 ---
 
@@ -106,25 +116,10 @@ Errors follow `{ success: false, code, message }`.
 - `POST /auth/register`, `POST /auth/login`, `GET /auth/me` — ASHA worker authentication
 - `POST /voice/process` — Multipart audio (`audio`, max 5 MB / 60s, processed in memory & discarded)
 - `POST /voice/parse-text` — `{ text, preferredLanguage? }` → `{ transcript, extracted, confidences, matchedBeneficiaries, missingFields, warnings, risk, summaryText, visits }`
-- `POST /voice/correct` — `{ currentDraft, correctionText }` or multipart `audio` → updates only mentioned fields
+- `POST /voice/correct` — `{ currentDraft, correctionText, fieldHint? }` or multipart `audio` → updates only mentioned fields
 - `GET /beneficiaries`, `GET /beneficiaries/search?q=`, `POST /beneficiaries`, `PUT /beneficiaries/:id`
 - `POST /visits` (idempotent by `(ashaWorker, clientId)`), `POST /visits/bulk-sync` (offline queue with partial-failure 207 support), `GET /visits`, `GET /visits/:id`, `PUT /visits/:id`, `DELETE /visits/:id`
 - `GET /dashboard/stats` — Visits today/week, high-risk alerts, minutes saved, incentive-eligible count, 7-day IST chart data
-
----
-
-## 2-Minute Judge Demo Script
-
-1. **Login / Hero (0:00–0:20)**: Open `http://localhost:5173`. Highlight **"Bolo. Bharo. Bhej do."**, 2 hrs saved/day, and click **डेमो मोड से शुरू करें (Demo Mode)**.
-2. **Voice Extraction without Mic (0:20–0:55)**:
-   - Tap **"सुनीता देवी (ANC 3, BP सामान्य)"** → Observe animated form fill, `BP: normal` (zero hallucinated numbers!), and **duplicate-name disambiguation** showing both Sunita Devis (by husband name & village). Select one and click **हाँ, सेव करो ✅**.
-   - Tap **"मीना देवी नवजात (हाई-रिस्क)"** → Observe the red **HIGH RISK / PHC Refer** banner triggered deterministically for baby weight 2.5 kg / fever / not feeding, with the non-diagnosis disclaimer.
-3. **Voice Correction & Devanagari Support (0:55–1:25)**:
-   - Tap **"सविता देवी (हिंदी देवनागरी)"** → Matches `सविता देवी` in MongoDB, fills Hb `9.5` and `TT Injection`.
-   - Type `"nahi, BP 110/70 hai"` in the correction bar → Only BP updates; summary refreshes. Save and demonstrate the **30s Undo** button.
-4. **Offline & Impact Dashboard (1:25–2:00)**:
-   - Visit **History** & **Beneficiaries** (search `Savita` to match Devanagari `सविता देवी`).
-   - Open **Dashboard** to show the weekly IST chart, **Total Hours Saved**, and **Incentive-Eligible Visits**.
 
 ---
 
