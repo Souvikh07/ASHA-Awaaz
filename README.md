@@ -1,6 +1,6 @@
 # ASHA Awaaz (आशा आवाज़) — *Bolo. Bharo. Bhej do.*
 
-Voice-first maternal and newborn health visit logging for rural ASHA workers in Bihar and Uttar Pradesh. Built with the MERN stack, Google Gemini structured audio/text extraction, deterministic rule-based clinical safety checks, offline-first IndexedDB queuing, and a mobile-first Hindi / English PWA.
+**Built by Team Spark** • Voice-first maternal and newborn health visit logging for rural ASHA workers in Bihar and Uttar Pradesh. Built with the MERN stack, Google Gemini structured audio/text extraction, deterministic rule-based clinical safety checks, offline-first IndexedDB queuing, and a mobile-first Hindi / English PWA.
 
 ---
 
